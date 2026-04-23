@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard · Corretores</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --bg:       #0b0e14;
+  --surface:  #131720;
+  --card:     #1a2030;
+  --border:   #252d3d;
+  --accent:   #f0a500;
+  --accent2:  #e05c2a;
+  --text:     #e8ecf4;
+  --muted:    #6b7a99;
+  --success:  #22c55e;
+  --danger:   #ef4444;
+  --warn:     #f59e0b;
+  --bar:      rgba(240,165,0,0.15);
+
+  --barbara:  #e05c7d;
+  --caio:     #4a9eff;
+  --henrique: #34d399;
+  --igor:     #fb923c;
+  --vanessa:  #a78bfa;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { font-size: 14px; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Syne', sans-serif;
+  min-height: 100vh;
+  padding: 0;
+}
+
+/* ── SETUP OVERLAY ─────────────────────────────── */
+#setup-overlay {
+  position: fixed; inset: 0; z-index: 100;
+  background: rgba(11,14,20,0.97);
+  display: flex; align-items: center; justify-content: center;
+}
+.setup-box {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 2.5rem;
+  width: 100%; max-width: 520px;
+  margin: 1rem;
+}
+.setup-box h2 { font-size: 1.4rem; font-weight: 800; margin-bottom: .4rem; }
+.setup-box p  { color: var(--muted); font-size: .85rem; line-height: 1.6; margin-bottom: 1.5rem; }
+.setup-field  { margin-bottom: 1.2rem; }
+.setup-field label { display: block; font-size: .75rem; color: var(--muted); margin-bottom: .4rem; letter-spacing: .06em; text-transform: uppercase; }
+.setup-field input {
+  width: 100%; padding: .65rem .9rem;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; color: var(--text); font-family: 'DM Mono', monospace; font-size: .85rem;
+  outline: none; transition: border .2s;
+}
+.setup-field input:focus { border-color: var(--accent); }
+.setup-hint { font-size: .75rem; color: var(--muted); margin-top: .3rem; }
+.btn-connect {
+  width: 100%; padding: .8rem; background: var(--accent); color: #000;
+  border: none; border-radius: 8px; font-family: 'Syne', sans-serif;
+  font-weight: 700; font-size: .95rem; cursor: pointer; transition: opacity .2s;
+}
+.btn-connect:hover { opacity: .88; }
+.setup-steps { margin-top: 1.5rem; border-top: 1px solid var(--border); padding-top: 1.2rem; }
+.setup-steps h3 { font-size: .8rem; color: var(--muted); margin-bottom: .8rem; letter-spacing: .06em; text-transform: uppercase; }
+.step { display: flex; gap: .7rem; margin-bottom: .7rem; align-items: flex-start; }
+.step-n { width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #000; font-size: .7rem; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+.step p { font-size: .78rem; color: var(--muted); line-height: 1.55; }
+.step code { background: var(--surface); padding: 1px 5px; border-radius: 4px; font-family: 'DM Mono', monospace; font-size: .75rem; color: var(--text); }
+
+/* ── HEADER ────────────────────────────────────── */
+#app { display: none; }
+header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 1.2rem 2rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  position: sticky; top: 0; z-index: 10;
+}
+.logo { display: flex; align-items: center; gap: .75rem; }
+.logo-mark {
+  width: 32px; height: 32px; border-radius: 8px;
+  background: var(--accent); display: flex; align-items: center; justify-content: center;
+}
+.logo-mark svg { width: 18px; height: 18px; }
+.logo-text { font-size: 1rem; font-weight: 800; letter-spacing: -.01em; }
+.logo-sub  { font-size: .72rem; color: var(--muted); font-weight: 400; }
+
+.header-right { display: flex; align-items: center; gap: 1rem; }
+.last-updated { font-size: .72rem; color: var(--muted); font-family: 'DM Mono', monospace; }
+#btn-refresh {
+  background: var(--card); border: 1px solid var(--border);
+  color: var(--text); padding: .45rem .9rem; border-radius: 8px;
+  font-family: 'Syne', sans-serif; font-size: .78rem; font-weight: 600;
+  cursor: pointer; transition: border-color .2s, background .2s;
+}
+#btn-refresh:hover { border-color: var(--accent); background: var(--bar); }
+#btn-settings {
+  background: none; border: none; color: var(--muted); cursor: pointer; padding: .3rem;
+  transition: color .2s;
+}
+#btn-settings:hover { color: var(--text); }
+
+/* ── MAIN LAYOUT ───────────────────────────────── */
+main { max-width: 1320px; margin: 0 auto; padding: 2rem; }
+
+.section-label {
+  font-size: .68rem; font-weight: 700; color: var(--muted);
+  letter-spacing: .1em; text-transform: uppercase;
+  margin-bottom: .85rem; display: flex; align-items: center; gap: .5rem;
+}
+.section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* ── KPI STRIP ─────────────────────────────────── */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px; margin-bottom: 2rem;
+}
+.kpi-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 12px; padding: 1.1rem 1.25rem;
+  position: relative; overflow: hidden;
+  transition: border-color .2s;
+}
+.kpi-card:hover { border-color: var(--accent); }
+.kpi-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: var(--accent); opacity: 0; transition: opacity .2s;
+}
+.kpi-card:hover::before { opacity: 1; }
+.kpi-label { font-size: .68rem; color: var(--muted); letter-spacing: .05em; text-transform: uppercase; margin-bottom: .5rem; }
+.kpi-value { font-family: 'DM Mono', monospace; font-size: 1.9rem; font-weight: 500; line-height: 1; }
+.kpi-sub   { font-size: .7rem; color: var(--muted); margin-top: .35rem; }
+.kpi-card.good .kpi-value  { color: var(--success); }
+.kpi-card.warn .kpi-value  { color: var(--warn); }
+.kpi-card.accent .kpi-value{ color: var(--accent); }
+
+/* ── CHARTS ROW ────────────────────────────────── */
+.charts-row {
+  display: grid; grid-template-columns: 1fr 340px;
+  gap: 14px; margin-bottom: 2rem;
+}
+.chart-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 14px; padding: 1.5rem;
+}
+.chart-title { font-size: .8rem; font-weight: 700; margin-bottom: 1.2rem; }
+
+/* ── CORRETOR GRID ─────────────────────────────── */
+.corretor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px; margin-bottom: 2rem;
+}
+.corretor-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 14px; padding: 1.4rem;
+  position: relative; overflow: hidden;
+}
+.corretor-card::after {
+  content: ''; position: absolute; top: 0; left: 0; bottom: 0; width: 3px;
+  background: var(--cor-color);
+}
+.corretor-header { display: flex; align-items: center; gap: .7rem; margin-bottom: 1.1rem; }
+.corretor-avatar {
+  width: 38px; height: 38px; border-radius: 10px;
+  background: var(--cor-color); opacity: .15;
+  display: flex; align-items: center; justify-content: center;
+  position: relative;
+}
+.corretor-avatar span {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-size: .85rem; font-weight: 800; color: var(--cor-color); opacity: 1;
+}
+.corretor-name { font-size: 1rem; font-weight: 700; }
+.corretor-badge { font-size: .65rem; padding: 2px 8px; border-radius: 20px; font-weight: 600; margin-left: auto; }
+.badge-top    { background: rgba(240,165,0,.15); color: var(--accent); }
+.badge-attn   { background: rgba(239,68,68,.12); color: var(--danger); }
+.badge-ok     { background: rgba(34,197,94,.12); color: var(--success); }
+
+.corretor-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.stat-item { background: var(--surface); border-radius: 8px; padding: .6rem .8rem; }
+.stat-label { font-size: .6rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.stat-value { font-family: 'DM Mono', monospace; font-size: 1.05rem; font-weight: 500; margin-top: 2px; }
+
+.progress-bar { margin-top: 1rem; }
+.progress-label { display: flex; justify-content: space-between; font-size: .68rem; color: var(--muted); margin-bottom: .35rem; }
+.progress-track { height: 4px; background: var(--surface); border-radius: 2px; overflow: hidden; }
+.progress-fill  { height: 100%; border-radius: 2px; background: var(--cor-color); transition: width .8s ease; }
+
+/* ── PRÓXIMA VENDA ──────────────────────────────── */
+.proxima-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px; margin-bottom: 2rem;
+}
+.proxima-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 12px; padding: 1.2rem;
+}
+.proxima-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: .8rem; }
+.proxima-name   { font-weight: 700; font-size: .9rem; }
+.proxima-status { font-size: .7rem; padding: 3px 9px; border-radius: 20px; font-weight: 600; }
+.status-fire    { background: rgba(239,68,68,.15); color: #f87171; }
+.status-good    { background: rgba(34,197,94,.12); color: var(--success); }
+.status-mid     { background: rgba(245,158,11,.12); color: var(--warn); }
+.status-low     { background: rgba(107,122,153,.12); color: var(--muted); }
+
+.proxima-count {
+  font-family: 'DM Mono', monospace; font-size: 2.5rem; font-weight: 500;
+  line-height: 1; margin-bottom: .2rem;
+}
+.proxima-count span { font-size: .9rem; color: var(--muted); }
+.proxima-sub { font-size: .7rem; color: var(--muted); margin-bottom: .8rem; }
+.cycle-bar { height: 6px; background: var(--surface); border-radius: 3px; overflow: hidden; }
+.cycle-fill { height: 100%; border-radius: 3px; background: var(--cor-color); transition: width .8s; }
+.cycle-pct  { font-size: .68rem; color: var(--muted); margin-top: .3rem; text-align: right; font-family: 'DM Mono', monospace; }
+
+/* ── LOADING ────────────────────────────────────── */
+#loading {
+  display: none; position: fixed; inset: 0; background: rgba(11,14,20,.8);
+  align-items: center; justify-content: center; z-index: 50; flex-direction: column; gap: 1rem;
+}
+.spinner {
+  width: 36px; height: 36px; border: 3px solid var(--border);
+  border-top-color: var(--accent); border-radius: 50%;
+  animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+#loading p { font-size: .85rem; color: var(--muted); }
+
+/* ── ERROR BANNER ───────────────────────────────── */
+#error-banner {
+  display: none; background: rgba(239,68,68,.1); border: 1px solid rgba(239,68,68,.3);
+  border-radius: 10px; padding: .9rem 1.2rem; margin-bottom: 1.5rem;
+  font-size: .82rem; color: #fca5a5;
+}
+
+/* ── RESPONSIVE ─────────────────────────────────── */
+@media (max-width: 900px) {
+  .charts-row { grid-template-columns: 1fr; }
+  main { padding: 1rem; }
+}
+@media (max-width: 600px) {
+  header { padding: 1rem; }
+  .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ── ANIMATE IN ─────────────────────────────────── */
+.fade-in { animation: fadeUp .45s ease both; }
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+</style>
+</head>
+<body>
+
+<!-- ── SETUP OVERLAY ─────────────────────────────────────────────────────── -->
+<div id="setup-overlay">
+  <div class="setup-box">
+    <h2>Configurar Planilha</h2>
+    <p>Escolha uma das três formas abaixo para conectar sua planilha Google Sheets.</p>
+
+    <div style="background:rgba(240,165,0,.08);border:1px solid rgba(240,165,0,.25);border-radius:10px;padding:1rem 1.1rem;margin-bottom:1.4rem;">
+      <div style="font-size:.72rem;color:var(--accent);font-weight:700;letter-spacing:.07em;margin-bottom:.6rem;">MÉTODO 1 — RECOMENDADO: editar direto no HTML</div>
+      <p style="font-size:.8rem;color:var(--muted);line-height:1.6;margin:0;">Abra o arquivo <code style="background:var(--surface);padding:1px 5px;border-radius:4px;font-family:'DM Mono',monospace;color:var(--text)">index.html</code> em qualquer editor de texto (Bloco de Notas, VS Code, etc), encontre a linha abaixo e cole seu ID entre as aspas:</p>
+      <div style="background:var(--bg);border-radius:8px;padding:.7rem .9rem;margin-top:.7rem;font-family:'DM Mono',monospace;font-size:.78rem;color:#e8ecf4;white-space:pre-wrap;">const SHEET_ID_FIXO = '<span style="color:var(--accent)">COLE_SEU_ID_AQUI</span>';</div>
+      <p style="font-size:.75rem;color:var(--muted);margin-top:.5rem;">Salve o arquivo e suba novamente ao GitHub. Pronto — funciona em qualquer navegador.</p>
+    </div>
+
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1rem 1.1rem;margin-bottom:1rem;">
+      <div style="font-size:.72rem;color:var(--muted);font-weight:700;letter-spacing:.07em;margin-bottom:.6rem;">MÉTODO 2 — Cole o ID aqui (salva no navegador)</div>
+      <div class="setup-field" style="margin:0">
+        <input type="text" id="sheet-id-input" placeholder="Cole aqui o ID ou a URL completa da planilha" style="margin-bottom:.6rem"/>
+        <p class="setup-hint">ID está na URL: docs.google.com/spreadsheets/d/<strong style="color:var(--accent)">SEU_ID</strong>/edit</p>
+      </div>
+      <button class="btn-connect" onclick="connect()" style="margin-top:.8rem">Conectar →</button>
+    </div>
+
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1rem 1.1rem;">
+      <div style="font-size:.72rem;color:var(--muted);font-weight:700;letter-spacing:.07em;margin-bottom:.5rem;">MÉTODO 3 — Via URL (compartilhe com a equipe)</div>
+      <p style="font-size:.78rem;color:var(--muted);line-height:1.55;">Adicione <code style="background:var(--bg);padding:1px 5px;border-radius:4px;font-family:'DM Mono',monospace;color:var(--text)">?id=SEU_ID</code> ao final da URL do dashboard:</p>
+      <div style="background:var(--bg);border-radius:8px;padding:.6rem .9rem;margin-top:.5rem;font-family:'DM Mono',monospace;font-size:.72rem;color:#e8ecf4;word-break:break-all;">seu-usuario.github.io/dashboard-corretores/?id=<span style="color:var(--accent)">SEU_ID</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── LOADING ───────────────────────────────────────────────────────────── -->
+<div id="loading">
+  <div class="spinner"></div>
+  <p>Carregando dados...</p>
+</div>
+
+<!-- ── APP ──────────────────────────────────────────────────────────────── -->
+<div id="app">
+  <header>
+    <div class="logo">
+      <div class="logo-mark">
+        <svg viewBox="0 0 18 18" fill="none">
+          <rect x="1" y="10" width="3" height="7" rx="1" fill="black"/>
+          <rect x="6" y="6"  width="3" height="11" rx="1" fill="black"/>
+          <rect x="11" y="2" width="3" height="15" rx="1" fill="black"/>
+          <circle cx="15.5" cy="3.5" r="1.5" fill="black"/>
+        </svg>
+      </div>
+      <div>
+        <div class="logo-text">Dashboard Corretores</div>
+        <div class="logo-sub" id="month-label">Maio 2026</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <span class="last-updated" id="last-updated">—</span>
+      <button id="btn-refresh" onclick="loadData()">↻ Atualizar</button>
+      <button id="btn-settings" onclick="showSetup()" style="background:var(--card);border:1px solid var(--accent);color:var(--accent);padding:.45rem .9rem;border-radius:8px;font-family:'Syne',sans-serif;font-size:.78rem;font-weight:700;cursor:pointer;">
+        ⚙ Configurar Planilha
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <div id="error-banner"></div>
+
+    <!-- KPIs -->
+    <div class="section-label">Resumo Geral</div>
+    <div class="kpi-grid" id="kpi-grid"></div>
+
+    <!-- Charts -->
+    <div class="section-label">Funil & Perfis</div>
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-title">Funil por Corretor — Ligações → Leads → Meets → Vendas</div>
+        <div style="position:relative;height:260px">
+          <canvas id="chart-funil" role="img" aria-label="Gráfico de barras agrupadas do funil por corretor"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Perfil dos Leads</div>
+        <div style="position:relative;height:200px">
+          <canvas id="chart-perfil" role="img" aria-label="Gráfico de rosca com distribuição de perfis"></canvas>
+        </div>
+        <div id="perfil-legend" style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:1rem"></div>
+      </div>
+    </div>
+
+    <!-- Corretores -->
+    <div class="section-label">Performance Individual</div>
+    <div class="corretor-grid" id="corretor-grid"></div>
+
+    <!-- Próxima venda -->
+    <div class="section-label">Próxima Venda</div>
+    <div class="proxima-grid" id="proxima-grid"></div>
+  </main>
+</div>
+
+<script>
+// ── CONFIG ──────────────────────────────────────────────────────────────────
+const CORS_LIST = ['Barbara','Caio','Henrique','Igor','Vanessa'];
+const COR_COLORS = {
+  Barbara:'#e05c7d', Caio:'#4a9eff', Henrique:'#34d399', Igor:'#fb923c', Vanessa:'#a78bfa'
+};
+
+// ▼▼▼ COLE O ID DA SUA PLANILHA AQUI ▼▼▼
+const SHEET_ID_FIXO = '';
+// ▲▲▲ exemplo: '1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms' ▲▲▲
+
+let chartFunil = null, chartPerfil = null;
+
+function getSheetId() {
+  // 1. Prioridade: ID fixo no arquivo
+  if (SHEET_ID_FIXO.trim()) return SHEET_ID_FIXO.trim();
+  // 2. URL param: ?id=SEU_ID ou URL completa do Sheets
+  const param = new URLSearchParams(location.search).get('id') || '';
+  if (param) {
+    const m = param.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);
+    return m ? m[1] : param;
+  }
+  // 3. Último recurso: localStorage (configurado pelo overlay)
+  return localStorage.getItem('sheetId') || '';
+}
+
+let SHEET_ID = getSheetId();
+
+// ── INIT ─────────────────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  if (SHEET_ID) {
+    document.getElementById('sheet-id-input').value = SHEET_ID;
+    startApp();
+  }
+});
+
+function connect() {
+  const val = document.getElementById('sheet-id-input').value.trim();
+  if (!val) return alert('Cole o ID da planilha.');
+  const m = val.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);
+  SHEET_ID = m ? m[1] : val;
+  localStorage.setItem('sheetId', SHEET_ID);
+  startApp();
+}
+
+function startApp() {
+  document.getElementById('setup-overlay').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  loadData();
+}
+
+function showSetup() {
+  document.getElementById('setup-overlay').style.display = 'flex';
+}
+
+// ── FETCH & PARSE ────────────────────────────────────────────────────────────
+function csvUrl(sheet) {
+  return `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheet)}`;
+}
+
+function parseCSV(text) {
+  const rows = [];
+  const lines = text.split('\n');
+  for (const line of lines) {
+    if (!line.trim()) continue;
+    const cols = [];
+    let cur = '', inQ = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') { inQ = !inQ; continue; }
+      if (ch === ',' && !inQ) { cols.push(cur.trim()); cur = ''; continue; }
+      cur += ch;
+    }
+    cols.push(cur.trim());
+    rows.push(cols);
+  }
+  return rows;
+}
+
+async function fetchSheet(name) {
+  const res = await fetch(csvUrl(name));
+  if (!res.ok) throw new Error(`Não foi possível buscar a aba "${name}". Verifique se a planilha está publicada na web.`);
+  return parseCSV(await res.text());
+}
+
+async function loadData() {
+  const loading = document.getElementById('loading');
+  const errorBanner = document.getElementById('error-banner');
+  errorBanner.style.display = 'none';
+  loading.style.display = 'flex';
+
+  try {
+    const [ligRows, leadRows] = await Promise.all([
+      fetchSheet('Ligações'),
+      fetchSheet('Leads'),
+    ]);
+
+    // Skip header row (row 0)
+    // Ligações cols: Data(0) | Corretor(1) | Qtd(2) | Obs(3)
+    const ligData = ligRows.slice(1).filter(r => r[1] && r[2]);
+    // Leads cols: Data(0) | Corretor(1) | Perfil(2) | Compareceu(3) | Venda(4) | Motivo(5) | Obs(6)
+    const leadData = leadRows.slice(1).filter(r => r[1] && r[2]);
+
+    render(ligData, leadData);
+    document.getElementById('last-updated').textContent = 'Atualizado: ' + new Date().toLocaleTimeString('pt-BR');
+  } catch (err) {
+    errorBanner.textContent = '⚠️ ' + err.message;
+    errorBanner.style.display = 'block';
+    // Render with empty data so UI is visible
+    render([], []);
+  } finally {
+    loading.style.display = 'none';
+  }
+}
+
+// ── COMPUTE ───────────────────────────────────────────────────────────────────
+function compute(ligData, leadData) {
+  const stats = {};
+  for (const cor of CORS_LIST) {
+    const ligs  = ligData.filter(r => r[1].trim() === cor);
+    const leads = leadData.filter(r => r[1].trim() === cor);
+    const totalLig  = ligs.reduce((s, r) => s + (parseInt(r[2]) || 0), 0);
+    const totalLead = leads.length;
+    const meets  = leads.filter(r => r[3].trim().toLowerCase() === 'sim').length;
+    const vendas = leads.filter(r => r[4].trim().toLowerCase() === 'sim').length;
+    stats[cor] = {
+      lig: totalLig, leads: totalLead, meets, vendas,
+      txFiltro: totalLig   > 0 ? totalLead / totalLig   : 0,
+      txComp:   totalLead  > 0 ? meets     / totalLead  : 0,
+      txConv:   meets      > 0 ? vendas    / meets      : 0,
+      txGeral:  totalLig   > 0 ? vendas    / totalLig   : 0,
+      avgLigVenda: vendas  > 0 ? totalLig  / vendas     : 0,
+    };
+  }
+
+  const totLig  = Object.values(stats).reduce((s,v) => s + v.lig, 0);
+  const totLead = Object.values(stats).reduce((s,v) => s + v.leads, 0);
+  const totMeet = Object.values(stats).reduce((s,v) => s + v.meets, 0);
+  const totVend = Object.values(stats).reduce((s,v) => s + v.vendas, 0);
+
+  const perfis = { Moradia: 0, Investimento: 0, Curioso: 0 };
+  leadData.forEach(r => {
+    const p = r[2].trim();
+    if (perfis[p] !== undefined) perfis[p]++;
+  });
+
+  return { stats, totLig, totLead, totMeet, totVend, perfis };
+}
+
+// ── RENDER ────────────────────────────────────────────────────────────────────
+function render(ligData, leadData) {
+  const d = compute(ligData, leadData);
+  renderKPIs(d);
+  renderCorretores(d.stats);
+  renderProxima(d.stats);
+  renderFunilChart(d.stats);
+  renderPerfilChart(d.perfis);
+}
+
+function pct(v) { return (v * 100).toFixed(1) + '%'; }
+function num(v) { return v.toLocaleString('pt-BR'); }
+
+function renderKPIs(d) {
+  const txFiltro = d.totLig  > 0 ? d.totLead / d.totLig  : 0;
+  const txComp   = d.totLead > 0 ? d.totMeet / d.totLead : 0;
+  const txConv   = d.totMeet > 0 ? d.totVend / d.totMeet : 0;
+  const txGeral  = d.totLig  > 0 ? d.totVend / d.totLig  : 0;
+
+  const kpis = [
+    { label:'Ligações Válidas', value: num(d.totLig),   sub:'total equipe',          cls:'accent' },
+    { label:'Leads Filtrados',  value: num(d.totLead),  sub:'perfil identificado',   cls:'' },
+    { label:'Taxa de Filtro',   value: pct(txFiltro),   sub:`bench: > 60%`,          cls: txFiltro >= .6 ? 'good' : 'warn' },
+    { label:'Meets Realizadas', value: num(d.totMeet),  sub:'comparecimentos',       cls:'good' },
+    { label:'Taxa Comparec.',   value: pct(txComp),     sub:'bench: > 55%',          cls: txComp >= .55 ? 'good' : 'warn' },
+    { label:'Vendas Fechadas',  value: num(d.totVend),  sub:'mês atual',             cls:'good' },
+    { label:'Tx. Meet→Venda',   value: pct(txConv),     sub:'bench: > 30%',          cls: txConv >= .30 ? 'good' : 'warn' },
+    { label:'Tx. Geral',        value: pct(txGeral),    sub:'lead → venda',          cls:'' },
+  ];
+
+  document.getElementById('kpi-grid').innerHTML = kpis.map((k,i) => `
+    <div class="kpi-card ${k.cls} fade-in" style="animation-delay:${i*0.05}s">
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value">${k.value}</div>
+      <div class="kpi-sub">${k.sub}</div>
+    </div>`).join('');
+}
+
+function renderCorretores(stats) {
+  const el = document.getElementById('corretor-grid');
+  el.innerHTML = '';
+  CORS_LIST.forEach((cor, i) => {
+    const s = stats[cor];
+    const color = COR_COLORS[cor];
+    let badgeClass = 'badge-ok', badgeText = 'No ritmo';
+    if (s.txConv >= .45) { badgeClass = 'badge-top'; badgeText = '🏆 Top'; }
+    else if (s.txConv < .2 && s.meets > 0) { badgeClass = 'badge-attn'; badgeText = '⚠️ Atenção'; }
+
+    const card = document.createElement('div');
+    card.className = 'corretor-card fade-in';
+    card.style.setProperty('--cor-color', color);
+    card.style.animationDelay = (i * 0.08) + 's';
+    card.innerHTML = `
+      <div class="corretor-header">
+        <div class="corretor-avatar">
+          <span>${cor[0]}</span>
+        </div>
+        <div class="corretor-name">${cor}</div>
+        <span class="corretor-badge ${badgeClass}">${badgeText}</span>
+      </div>
+      <div class="corretor-stats">
+        <div class="stat-item">
+          <div class="stat-label">Ligações</div>
+          <div class="stat-value" style="color:${color}">${num(s.lig)}</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">Leads</div>
+          <div class="stat-value">${s.leads}</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">Meets</div>
+          <div class="stat-value">${s.meets}</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">Vendas</div>
+          <div class="stat-value" style="color:var(--success)">${s.vendas}</div>
+        </div>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-label">
+          <span>Tx. Filtro ${pct(s.txFiltro)}</span>
+          <span>Tx. Conv ${pct(s.txConv)}</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" style="width:${Math.min(100,s.txFiltro*100)}%"></div>
+        </div>
+      </div>`;
+    el.appendChild(card);
+  });
+}
+
+function renderProxima(stats) {
+  const el = document.getElementById('proxima-grid');
+  el.innerHTML = '';
+  CORS_LIST.forEach((cor, i) => {
+    const s = stats[cor];
+    const color = COR_COLORS[cor];
+    const avg = s.avgLigVenda || 0;
+    const fase = avg > 0 ? s.lig % avg : 0;
+    const prog = avg > 0 ? fase / avg : 0;
+    const faltam = avg > 0 ? Math.ceil(avg - fase) : '—';
+
+    let statusClass = 'status-low', statusText = '🚀 Acelerar';
+    if (prog >= .85) { statusClass = 'status-fire'; statusText = '🔥 Iminente'; }
+    else if (prog >= .6) { statusClass = 'status-good'; statusText = '⚡ No ritmo'; }
+    else if (prog >= .35){ statusClass = 'status-mid';  statusText = '📈 Progredindo'; }
+
+    const card = document.createElement('div');
+    card.className = 'proxima-card fade-in';
+    card.style.setProperty('--cor-color', color);
+    card.style.animationDelay = (i * 0.08) + 's';
+    card.innerHTML = `
+      <div class="proxima-header">
+        <span class="proxima-name">${cor}</span>
+        <span class="proxima-status ${statusClass}">${statusText}</span>
+      </div>
+      <div class="proxima-count" style="color:${color}">${typeof faltam === 'number' ? faltam : '—'}<span> lig</span></div>
+      <div class="proxima-sub">para próxima venda estimada</div>
+      <div class="cycle-bar">
+        <div class="cycle-fill" style="width:${Math.min(100, prog*100).toFixed(1)}%"></div>
+      </div>
+      <div class="cycle-pct">${Math.round(prog*100)}% do ciclo · média ${avg > 0 ? avg.toFixed(1) : '—'} lig/venda</div>`;
+    el.appendChild(card);
+  });
+}
+
+function renderFunilChart(stats) {
+  const ctx = document.getElementById('chart-funil').getContext('2d');
+  if (chartFunil) chartFunil.destroy();
+
+  const color = (hex, alpha) => hex + Math.round(alpha*255).toString(16).padStart(2,'0');
+
+  chartFunil = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: CORS_LIST,
+      datasets: [
+        { label:'Ligações', data: CORS_LIST.map(c=>stats[c].lig),
+          backgroundColor: CORS_LIST.map(c=>COR_COLORS[c]+'33'), borderRadius:4, borderSkipped:false },
+        { label:'Leads',    data: CORS_LIST.map(c=>stats[c].leads),
+          backgroundColor: CORS_LIST.map(c=>COR_COLORS[c]+'66'), borderRadius:4, borderSkipped:false },
+        { label:'Meets',    data: CORS_LIST.map(c=>stats[c].meets),
+          backgroundColor: CORS_LIST.map(c=>COR_COLORS[c]+'99'), borderRadius:4, borderSkipped:false },
+        { label:'Vendas',   data: CORS_LIST.map(c=>stats[c].vendas),
+          backgroundColor: CORS_LIST.map(c=>COR_COLORS[c]),      borderRadius:4, borderSkipped:false },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: '#6b7a99', font: { family:'Syne', size: 11 } } },
+        y: { beginAtZero: true, grid: { color: '#252d3d' }, ticks: { color: '#6b7a99', stepSize: 1 } }
+      }
+    }
+  });
+}
+
+function renderPerfilChart(perfis) {
+  const ctx = document.getElementById('chart-perfil').getContext('2d');
+  if (chartPerfil) chartPerfil.destroy();
+
+  const labels = ['Moradia','Investimento','Curioso'];
+  const values = labels.map(l => perfis[l] || 0);
+  const colors = ['#4a9eff','#34d399','#f59e0b'];
+
+  chartPerfil = new Chart(ctx, {
+    type: 'doughnut',
+    data: { labels, datasets: [{ data: values, backgroundColor: colors, borderWidth: 0, borderRadius: 4 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '65%',
+      plugins: { legend: { display: false } }
+    }
+  });
+
+  const total = values.reduce((a,b)=>a+b,0);
+  document.getElementById('perfil-legend').innerHTML = labels.map((l,i) => `
+    <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:#6b7a99">
+      <span style="width:9px;height:9px;border-radius:2px;background:${colors[i]};display:inline-block"></span>
+      ${l} ${total > 0 ? Math.round(values[i]/total*100) : 0}%
+    </span>`).join('');
+}
+
+// Auto-refresh every 5 minutes
+setInterval(() => { if (SHEET_ID) loadData(); }, 300000);
+</script>
+</body>
+</html>
